@@ -1,3 +1,4 @@
+#include <iomanip>
 
 #include "RunAction.hh"
 
@@ -298,7 +299,7 @@ void RunAction::EndOfRunAction(const G4Run* run)
     }
 
     const G4double mass =
-        scoringVolume->GetMass();
+        scoringVolume->GetMass() + detector->GetOrganVolume(6)->GetMass();
 
     if (mass <= 0.0)
     {
@@ -431,7 +432,7 @@ void RunAction::EndOfRunAction(const G4Run* run)
         auto* lv=detector->GetOrganVolume(i);
         if(!lv || lv->GetMass()<=0.) { G4cout << "Invalid organ " << i << G4endl; continue; }
         const auto m=lv->GetMass();
-        G4cout << "\n" << lv->GetName() << " mass_g=" << m/g << G4endl;
+        G4cout << "\n" << lv->GetName() << " mass_g=" << std::setprecision(12) << m/g << std::setprecision(6) << G4endl;
         for(G4int j=0;j<NCat;++j) {
             const auto e=sums[i][j].GetValue();
             const auto u=sigmaSum(e,squares[i][j].GetValue());

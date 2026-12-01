@@ -6,6 +6,7 @@
 #include "G4SystemOfUnits.hh"
 #include "globals.hh"
 #include <array>
+#include "ScoreSchema.hh"
 
 class G4LogicalVolume;
 class G4VPhysicalVolume;
@@ -14,8 +15,7 @@ namespace B1 {
 
 class DetectorConstruction : public G4VUserDetectorConstruction {
 public:
-    static constexpr G4int kNumOrgans = 6;
-
+    static constexpr G4int kNumOrgans = NOrg;
     DetectorConstruction() = default;
     ~DetectorConstruction() override = default;
     G4VPhysicalVolume* Construct() override;

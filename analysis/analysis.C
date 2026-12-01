@@ -47,10 +47,10 @@
 
 namespace IrAnalysis {
 
-    const int O=6,C=17;
+    const int O=7,C=17;
 
     const char* organs[O]= {
-        "Tongue","OralCavity","Mandible","SpinalCord","SalivaryLeft","SalivaryRight"
+        "Tongue","OralCavity","Mandible","SpinalCord","SalivaryLeft","SalivaryRight","CTV"
     };
 
     const char* cats[C]= {
@@ -157,6 +157,8 @@ double dwellTime_s=100.0) {
         std::array<std::array<Stat,C>,O> a {
         };
         std::vector<unsigned char> seen(n,0);
+        std::vector<std::array<double,C>> whole(n);
+        std::array<Stat,C> wholeStats{};
         Long64_t bad=0;
         double maxResidual=0;
 
@@ -171,6 +173,7 @@ double dwellTime_s=100.0) {
                 e[j]=energyLeaves[j]->GetValue();
                 if(!std::isfinite(e[j])||e[j]<0)throw std::runtime_error("Invalid deposited energy");
                 a[id][j].add(e[j]);
+                if(id==0||id==6) whole[event][j]+=e[j];
             }
 
             if(e[0]>0) { ++positiveRows; ++positiveByOrgan[id]; }
@@ -186,6 +189,7 @@ double dwellTime_s=100.0) {
             }
         }
 
+        for(const auto& row:whole) for(int j=0;j<C;++j) wholeStats[j].add(row[j]);
         if(bad)throw std::runtime_error("Energy partition validation failed");
         t->ResetBranchAddresses();
         const Long64_t expectedPositive=t->GetEntries("Total_keV>0");
@@ -324,6 +328,13 @@ double dwellTime_s=100.0) {
             save(&h,out+"/PbInteractions.png","BAR");
         }
 
+        std::ofstream w((out+"/WholeTongueDose.csv").Data());
+        w<<std::setprecision(12)<<"Category,Mass_g,NormalizedDose_Gy,NormalizedSigma_Gy,Fraction_pct\n";
+        const double wm=mass[0]+mass[6], wk=1.602176634e-13/wm*normFactor;
+        for(int j=0;j<C;++j) w<<cats[j]<<','<<wm<<','<<wholeStats[j].s*wk<<','<<wholeStats[j].err(n)*wk<<','<<(wholeStats[0].s>0?100*wholeStats[j].s/wholeStats[0].s:NAN)<<'\n';
+        std::ofstream ratio((out+"/OAR_CTV_Ratio.csv").Data());
+        ratio<<"Organ,DoseRatio_pct\n";
+        for(int i=1;i<6;++i) ratio<<organs[i]<<','<<(a[6][0].s>0?100*(a[i][0].s/mass[i])/(a[6][0].s/mass[6]):NAN)<<'\n';
         std::ofstream v((out+"/Validation.txt").Data());
         v<<std::setprecision(12)<<"Activity (GBq): "<<activity_GBq<<"\nPhoton yield: "<<photonYield<<"\nDwell time (s): "<<dwellTime_s<<"\nNormalization factor: "<<normFactor<<"\nStatistical uncertainty only; single dwell; one photon per event.\nEvents: "<<n<<"\nOrgan rows: "<<O*n<<"\nMaximum partition residual (keV): "<<maxResidual<<"\nFailed partitions: "<<bad<<"\n";
         v<<"Positive organ rows: "<<positiveRows<<"\n";
@@ -347,3 +358,4 @@ double dwellTime_s=100.0) {
     }
 
 }
+
